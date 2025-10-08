@@ -5,7 +5,7 @@ from pymongo.errors import DuplicateKeyError
 
 user = APIRouter()
 
-@user.post("/register", response_model=UserOut)
+@user.post("/data", response_model=UserOut)
 async def register_user(user_data: UserCreate):
     if collection.find_one({"email": user_data.email}):
         raise HTTPException(status_code=400, detail="Email already registered")
