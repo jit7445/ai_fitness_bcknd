@@ -5,11 +5,12 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 uri = os.getenv("Mongo_db_url")
-client = MongoClient(uri, tlsCAFile=certifi.where())
+client = MongoClient(uri, tlsCAFile=certifi.where(), server_api=ServerApi("1"))
+db = client["fitness_nutrition_app"]
 
-# Access database and collection
-db = client["fitness_nutrition_app"]  
 collection = db["users"]
+diet_plan_collection = db["diet_plans"]
+workout_plan_collection = db["workout_plans"]
 
 def obj_id_to_str(doc):
     """Convert MongoDB ObjectId to string for API responses"""
