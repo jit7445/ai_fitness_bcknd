@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from routes.user import user
-from routes.diet_plan import diet_plan
 from routes.workout_plan import workout_plan
+from routes.gen_plan import diet_plan as gen_plan
 
 app = FastAPI(
     title="AI Fitness App",
@@ -15,5 +15,6 @@ async def read_root():
 
 # Include all routers
 app.include_router(user, prefix="/user", tags=["User"])
-app.include_router(diet_plan, prefix="/diet_plan", tags=["Diet Plan"])
+
+app.include_router(gen_plan, prefix="/user", tags=["Generate Plan"])
 app.include_router(workout_plan, prefix="/workout_plan", tags=["Workout Plan"])

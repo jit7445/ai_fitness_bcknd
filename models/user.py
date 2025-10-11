@@ -1,30 +1,18 @@
 from pydantic import BaseModel, EmailStr, Field
-from typing import Optional
 
+# Input model for user registration
 class UserCreate(BaseModel):
+    username: str
     email: EmailStr
     password: str = Field(..., min_length=6)
-    age: int
-    gender: str
-    height: float
-    weight: float
-    activity_level: str
-    goal: str
-    food_preference: str
-    budget: float
 
+# Input model for login
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
 
+# Output model for user responses (id included, no password)
 class UserOut(BaseModel):
-    id: Optional[str]
+    id: str
+    username: str
     email: EmailStr
-    age: int
-    gender: str
-    height: float
-    weight: float
-    activity_level: str
-    goal: str
-    food_preference: str
-    budget: float
