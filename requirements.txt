@@ -5,3 +5,4 @@ pydantic
 certifi
 python-dotenv
 email-validator
+requests
