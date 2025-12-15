@@ -1,34 +1,36 @@
-# =========================
-# health_utils.py
-# =========================
+from typing import Dict
 
+
+# -------------------- BMI --------------------
 def calculate_bmi(weight: float, height: float) -> float:
-    """
-    Calculate Body Mass Index (BMI).
-    If height is provided in centimeters, convert to meters.
-    Formula: BMI = weight (kg) / height (m)^2
-    """
-    # Auto-convert if height > 3 (assuming height in cm)
     height_m = height / 100 if height > 3 else height
     return round(weight / (height_m ** 2), 2)
 
 
+def bmi_category(bmi: float) -> str:
+    if bmi < 18.5:
+        return "underweight"
+    elif bmi < 25:
+        return "normal"
+    elif bmi < 30:
+        return "overweight"
+    else:
+        return "obese"
+
+
+# -------------------- BMR (Mifflin–St Jeor) --------------------
 def calculate_bmr(weight: float, height: float, age: int, gender: str) -> float:
-    """
-    Calculate Basal Metabolic Rate (BMR) using the Mifflin-St Jeor Equation.
-    Height can be in cm or meters (auto-detected).
-    """
     height_cm = height if height > 3 else height * 100
-    if gender.lower() == "male":
+    gender = gender.lower()
+
+    if gender == "male":
         return 10 * weight + 6.25 * height_cm - 5 * age + 5
     else:
         return 10 * weight + 6.25 * height_cm - 5 * age - 161
 
 
+# -------------------- Activity Multiplier --------------------
 def activity_multiplier(level: str) -> float:
-    """
-    Return multiplier based on activity level.
-    """
     levels = {
         "sedentary": 1.2,
         "light": 1.375,
@@ -39,47 +41,79 @@ def activity_multiplier(level: str) -> float:
     return levels.get(level.lower(), 1.2)
 
 
-def calculate_tdee(weight: float, height: float, age: int, gender: str, activity_level: str) -> float:
-    """
-    Calculate Total Daily Energy Expenditure (TDEE).
-    """
+# -------------------- TDEE --------------------
+def calculate_tdee(weight, height, age, gender, activity_level) -> float:
     bmr = calculate_bmr(weight, height, age, gender)
     return round(bmr * activity_multiplier(activity_level), 2)
 
 
-def protein_and_calories(weight: float, goal: str):
-    """
-    Suggest protein intake (grams/day) and calorie adjustment factor based on goal.
-    """
+# -------------------- Calories (BMI + TDEE + Goal) --------------------
+def calories_from_tdee_and_bmi(tdee: float, bmi: float, goal: str) -> float:
     goal = goal.lower()
-    if goal == "maintain":
-        protein = weight * 1.6
+
+    if goal in ["loss", "weight_loss"]:
+        if bmi >= 30:
+            factor = 0.75
+        elif bmi >= 25:
+            factor = 0.80
+        else:
+            factor = 0.85
+
+    elif goal in ["gain", "muscle_gain"]:
+        if bmi < 18.5:
+            factor = 1.20
+        else:
+            factor = 1.10
+
+    else:  
         factor = 1.0
-    elif goal in ["loss", "weight_loss"]:
-        protein = weight * 2.0
-        factor = 0.8  # 20% deficit
+
+    return round(tdee * factor, 2)
+
+
+# -------------------- Protein (BMI + Goal) --------------------
+def protein_from_bmi(weight: float, bmi: float, goal: str) -> float:
+    goal = goal.lower()
+
+    if goal in ["loss", "weight_loss"]:
+        if bmi >= 30:
+            protein = weight * 2.3
+        elif bmi >= 25:
+            protein = weight * 2.1
+        else:
+            protein = weight * 1.8
+
     elif goal in ["gain", "muscle_gain"]:
         protein = weight * 2.2
-        factor = 1.15  # 15% surplus
-    else:
+
+    else: 
         protein = weight * 1.6
-        factor = 1.0
-    return round(protein, 2), factor
+
+    return round(protein, 2)
 
 
-def get_fitness_summary(weight: float, height: float, age: int, gender: str, activity_level: str, goal: str):
-    """
-    Return BMI, TDEE, adjusted calories, and recommended protein intake.
-    Useful as a reusable utility in API routes or other modules.
-    """
+# -------------------- Final Summary --------------------
+def get_fitness_summary(
+    weight: float,
+    height: float,
+    age: int,
+    gender: str,
+    activity_level: str,
+    goal: str
+) -> Dict[str, float]:
+
     bmi = calculate_bmi(weight, height)
     tdee = calculate_tdee(weight, height, age, gender, activity_level)
-    protein, cal_factor = protein_and_calories(weight, goal)
-    adjusted_calories = round(tdee * cal_factor, 2)
+
+    calories = calories_from_tdee_and_bmi(tdee, bmi, goal)
+    protein = protein_from_bmi(weight, bmi, goal)
 
     return {
         "BMI": bmi,
-        "TDEE": tdee,
-        "AdjustedCalories": adjusted_calories,
-        "ProteinIntake_g_per_day": protein,
+        "BMI_Category": bmi_category(bmi),
+        "TDEE_kcal": tdee,
+        "Target_Calories_kcal": calories,
+        "Protein_g_per_day": protein
     }
+
+
